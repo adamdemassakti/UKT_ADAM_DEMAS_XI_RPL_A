@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Sistem Peminjaman Alat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f4f4f9;
+        }
+
+        .nav {
+            margin-bottom: 20px;
+        }
+
+        .nav a {
+            padding: 10px 15px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+
+        .nav a.pinjam {
+            background: #28a745;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #333;
+            color: white;
+        }
+
+        .btn-edit {
+            background: #ffc107;
+            color: black;
+            padding: 5px 10px;
+            text-decoration: none;
+            border-radius: 3px;
+        }
+
+        .btn-hapus {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 class="text-3xl font-bold text-center mb-6">Sistem Peminjaman Alat</h1>
+
+    <div class="nav">
+        <a href="tambah.html">+ Tambah Barang (POST)</a>
+        <a href="peminjaman.html" class="pinjam">Form Peminjaman Barang</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nama Alat</th>
+                <th>Kondisi</th>
+                <th>Stok</th>
+                <th>Lokasi</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="tabel-alat">
+            <tr>
+                <td colspan="6">Memuat data...</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/alat';
+
+        // READ (Ambil Data)
+        async function loadAlat() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                const tbody = document.getElementById('tabel-alat');
+                tbody.innerHTML = '';
+
+                data.forEach(alat => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${alat.id_alat}</td>
+                            <td>${alat.nama_alat}</td>
+                            <td>${alat.kondisi}</td>
+                            <td>${alat.stok}</td>
+                            <td>${alat.lokasi}</td>
+                            <td>
+                                <a href="edit.html?id=${alat.id_alat}" class="btn-edit">Edit</a>
+                                <button class="btn-hapus" onclick="hapusAlat(${alat.id_alat})">Hapus</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Gagal mengambil data dari server!');
+            }
+        }
+
+        // DELETE (Hapus Data)
+        async function hapusAlat(id) {
+            if (!confirm('Yakin ingin menghapus alat ini?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message);
+                    loadAlat(); // Refresh tabel
+                } else {
+                    alert('Gagal: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan koneksi saat menghapus.');
+            }
+        }
+
+        loadAlat();
+    </script>
+</body>
+
+</html>

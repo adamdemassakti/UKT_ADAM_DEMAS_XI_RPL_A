@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Form Peminjaman Alat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f4f4f9;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            max-width: 400px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 15px;
+            color: #555;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Form Peminjaman Alat</h2>
+        <form id="form-pinjam">
+            <div class="form-group">
+                <label>Nama Peminjam *</label>
+                <input type="text" id="nama_peminjam" placeholder="Masukkan nama lengkap">
+            </div>
+            <div class="form-group">
+                <label>Pilih Alat *</label>
+                <select id="id_alat">
+                    <option value="">-- Memuat daftar alat --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Jumlah Pinjam *</label>
+                <input type="number" id="jumlah" value="1" min="1">
+            </div>
+            <div class="form-group">
+                <label>Tanggal Pinjam *</label>
+                <input type="date" id="tanggal_pinjam">
+            </div>
+            <button type="submit">Ajukan Peminjaman</button>
+        </form>
+        <a href="index.html">← Kembali ke Dashboard</a>
+    </div>
+
+    <script>
+        let daftarAlat = [];
+
+        // Isi dropdown alat dari backend
+        async function loadDropdownAlat() {
+            try {
+                const response = await fetch('http://localhost:3000/api/alat');
+                daftarAlat = await response.json();
+                const select = document.getElementById('id_alat');
+                select.innerHTML = '<option value="">-- Pilih Alat --</option>';
+
+                daftarAlat.forEach(alat => {
+                    select.innerHTML += `
+                        <option value="${alat.id_alat}" ${alat.stok <= 0 ? 'disabled' : ''}>
+                            ${alat.nama_alat} (Sisa Stok: ${alat.stok})
+                        </option>
+                    `;
+                });
+            } catch (error) {
+                console.error(error);
+                alert('Gagal memuat daftar alat!');
+            }
+        }
+
+        // Submit Form Peminjaman
+        document.getElementById('form-pinjam').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nama_peminjam = document.getElementById('nama_peminjam').value.trim();
+            const id_alat = document.getElementById('id_alat').value;
+            const jumlah = Number(document.getElementById('jumlah').value);
+            const tanggal_pinjam = document.getElementById('tanggal_pinjam').value;
+
+            // VALIDASI INPUT & STOK
+            if (!nama_peminjam || !id_alat || !tanggal_pinjam) {
+                alert('Semua kolom bertanda (*) wajib diisi!');
+                return;
+            }
+            if (jumlah <= 0) {
+                alert('Jumlah pinjam minimal 1!');
+                return;
+            }
+
+            // Cek ketersediaan stok barang yang dipilih
+            const alatDipilih = daftarAlat.find(a => a.id_alat == id_alat);
+            if (alatDipilih && jumlah > alatDipilih.stok) {
+                alert(`Validasi Gagal: Stok tidak mencukupi! Sisa stok hanya ${alatDipilih.stok}.`);
+                return;
+            }
+
+            try {
+                // Pastikan endpoint backend /api/peminjaman sudah dibuat
+                const response = await fetch('http://localhost:3000/api/peminjaman', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama_peminjam, id_alat, jumlah, tanggal_pinjam })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message || 'Peminjaman berhasil dicatat!');
+                    window.location.href = 'index.html';
+                } else {
+                    alert('Gagal: ' + (result.message || 'Terjadi kesalahan di server'));
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Endpoint /api/peminjaman belum aktif atau server mati!');
+            }
+        });
+
+        loadDropdownAlat();
+    </script>
+</body>
+
+</html>
